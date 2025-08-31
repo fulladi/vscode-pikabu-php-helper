@@ -67,20 +67,29 @@ const parser = new (PhpParser as any).Engine({
 });
 const ast = parser.parseCode(code);
 const cl: PHP.FoundClass = PHP.findPhpClasses(ast)[0];
+const props = PHP.findClassProperties(cl);
+const cr = PHP.makeEmptyConstructorAst();
 
-const cr = PHP.findConstructorInClass(cl);
-
-if (cr === null) throw new Error('Construct not found');
-
-console.log(Formatter.constructorToString(cr));
-const pro = PHP.findClassProperties(cl);
-
-for (let prop of pro) {
+for (let prop of props) {
 	const ir = PropIr.makePropertyIr(prop);
 	PHP.addAssignmentToConstructor(cr, prop.name, ir);
 }
 
 console.log(Formatter.constructorToString(cr));
+
+// const cr = PHP.findConstructorInClass(cl);
+
+// if (cr === null) throw new Error('Construct not found');
+
+// console.log(Formatter.constructorToString(cr));
+// const pro = PHP.findClassProperties(cl);
+
+// for (let prop of pro) {
+// 	const ir = PropIr.makePropertyIr(prop);
+// 	PHP.addAssignmentToConstructor(cr, prop.name, ir);
+// }
+
+// console.log(Formatter.constructorToString(cr));
 
 // console.log(pro);
 

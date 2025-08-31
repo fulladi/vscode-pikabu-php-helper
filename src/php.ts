@@ -14,6 +14,24 @@ export type FoundProperty = {
 	propertyNode: any;
 };
 
+export function makeEmptyConstructorAst(): FoundConstructor {
+	return {
+		methodNode: {
+			kind: "method",
+			name: { kind: "identifier", name: "__construct" },
+			arguments: [],
+			body: {
+				kind: "block",
+				children: [],
+			},
+			visibility: "public",
+			isStatic: false,
+			isAbstract: false,
+			isFinal: false,
+		}
+	};
+}
+
 export function findClassProperties(cls: FoundClass): FoundProperty[] {
 	if (!cls?.node?.body || !Array.isArray(cls.node.body)) {
 		return [];
@@ -34,7 +52,6 @@ export function findClassProperties(cls: FoundClass): FoundProperty[] {
 	return props;
 }
 
-
 export function addAssignmentToConstructor(
 	ctor: FoundConstructor,
 	propName: string,
@@ -42,22 +59,22 @@ export function addAssignmentToConstructor(
 ): void {
 	const assignNode = {
 	kind: "expressionstatement",
-	expression: {
-		kind: "assign",
-		operator: "=",
-		left: {
-		kind: "propertylookup",
-		what: {
-			kind: "variable",
-			name: "this",
+		expression: {
+			kind: "assign",
+			operator: "=",
+			left: {
+			kind: "propertylookup",
+			what: {
+				kind: "variable",
+				name: "this",
+			},
+			offset: {
+				kind: "identifier",
+				name: propName,
+			},
+			},
+			right: valueExpr,
 		},
-		offset: {
-			kind: "identifier",
-			name: propName,
-		},
-		},
-		right: valueExpr,
-	},
 	};
 
 	if (!ctor.methodNode.body) {

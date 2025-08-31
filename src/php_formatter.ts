@@ -151,6 +151,14 @@ function exprToString(e: any): string {
 	case "identifier": return e.name;
 	case "name": return qualifiedNameToString(e);
 
+	case "expressionstatement":
+		// If the expressionstatement contains an assign, extract just the right part
+		// to avoid double assignment when this is used as a value expression
+		if (e.expression && e.expression.kind === "assign") {
+			return exprToString(e.expression.right);
+		}
+		return exprToString(e.expression);
+
 	default:
 		return "/* unsupported:" + e.kind + " */";
 	}
