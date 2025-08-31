@@ -282,39 +282,34 @@ function filterPropertiesBySelection(properties: PHP.FoundProperty[], selectionO
 }
 
 function insertNewConstructor(editor: vscode.TextEditor, targetClass: PHP.FoundClass, constructorString: string, propertyCount: number): void {
-	// Найти позицию после последнего свойства класса
-	const document = editor.document;
-	const allProperties = PHP.findClassProperties(targetClass);
-	
 	let insertPosition: vscode.Position;
 	
-	if (allProperties.length > 0) {
-		// Найти последнее свойство
-		let lastProperty = allProperties[0];
-		for (const prop of allProperties) {
-			const propNode = prop.propertyNode;
-			const lastPropNode = lastProperty.propertyNode;
-			
-			if (propNode.loc && lastPropNode.loc) {
-				if ((propNode.loc.end.offset || 0) > (lastPropNode.loc.end.offset || 0)) {
-					lastProperty = prop;
+	// Найти последний propertystatement в теле класса
+	let lastPropertyStatement: any = null;
+	const classBody = targetClass.node?.body;
+	
+	if (classBody && Array.isArray(classBody)) {
+		for (const item of classBody) {
+			if (item.kind === "propertystatement") {
+				if (!lastPropertyStatement || 
+					(item.loc?.end?.offset || 0) > (lastPropertyStatement.loc?.end?.offset || 0)) {
+					lastPropertyStatement = item;
 				}
 			}
 		}
-		
-		// Вставить после последнего свойства
-		const lastPropEnd = lastProperty.propertyNode.loc?.end;
-		if (lastPropEnd) {
-			insertPosition = new vscode.Position(lastPropEnd.line - 1, lastPropEnd.column);
-		} else {
-			insertPosition = new vscode.Position(editor.selection.end.line + 1, 0);
-		}
+	}
+	
+	if (lastPropertyStatement && lastPropertyStatement.loc?.end) {
+		// Вставить после последнего propertystatement
+		const endLine = lastPropertyStatement.loc.end.line - 1; // VSCode uses 0-based line numbers
+		insertPosition = new vscode.Position(endLine + 1, 0);
 	} else {
-		// Если свойств нет, вставить после объявления класса
+		// Fallback: вставить после выделения
 		insertPosition = new vscode.Position(editor.selection.end.line + 1, 0);
 	}
 	
 	editor.edit(editBuilder => {
+		// Добавляем пустую строку перед конструктором, затем сам конструктор
 		editBuilder.insert(insertPosition, '\n\t' + constructorString + '\n');
 	}).then(() => {
 		vscode.window.showInformationMessage(`Generated constructor with ${propertyCount} properties initialized via DI`);
