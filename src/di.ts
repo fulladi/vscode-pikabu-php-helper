@@ -7,6 +7,63 @@ interface Property {
 	variableName: string;
 }
 
+export function generateConstructorWithDI(): void {
+	const editor = vscode.window.activeTextEditor;
+	
+	if (!editor) {
+		vscode.window.showErrorMessage('No active editor');
+		return;
+	}
+	
+	if (editor.document.languageId !== 'php') {
+		vscode.window.showErrorMessage('This command only works with PHP files');
+		return;
+	}
+	const selection = editor.selection;
+	
+	if (selection.isEmpty) {
+		vscode.window.showErrorMessage('Please select the class properties to generate constructor for');
+		return;
+	}
+	const selectedText = editor.document.getText(selection);
+	const properties = parseProperties(selectedText);
+	
+	if (properties.length === 0) {
+		vscode.window.showErrorMessage('No valid PHP properties found in selection. Expected format: "private ClassName $propertyName;"');
+		return;
+	}
+	
+	const constructor = generateConstructor(properties);
+	
+	// Find the position to insert the constructor
+	const documentText = editor.document.getText();
+	const classMatch = documentText.match(/class\s+\w+[^{]*{/);
+	
+	if (!classMatch) {
+		vscode.window.showErrorMessage('Could not find class definition');
+		return;
+	}
+	
+	// Check if constructor already exists and warn user
+	const existingConstructor = documentText.match(/(public|protected|private)\s+function\s+__construct/);
+	if (existingConstructor) {
+		const action = vscode.window.showWarningMessage(
+			'Constructor already exists. Do you want to add DI initialization after existing constructor?',
+			'Yes', 'Cancel'
+		);
+		
+		action.then(choice => {
+			if (choice === 'Yes') {
+				const insertPosition = findConstructorInsertPosition(editor, selection);
+				insertConstructor(editor, insertPosition, constructor, properties.length);
+			}
+		});
+		return;
+	}
+	const insertPosition = findConstructorInsertPosition(editor, selection);
+	insertConstructor(editor, insertPosition, constructor, properties.length);
+}
+
 function parseProperties(selectedText: string): Property[] {
 	const properties: Property[] = [];
 	
@@ -20,7 +77,7 @@ function parseProperties(selectedText: string): Property[] {
 	// Regex pattern to match PHP class properties like: private SomeService $someService;
 	// Captures: visibility (private|public|protected), type (class name), variable name
 	// Updated pattern to handle namespaced types and optional readonly modifier
-	const propertyPattern = /(private|public|protected)(?:\s+readonly)?\s+([A-Za-z_\\][A-Za-z0-9_\\]*)\s+\$([a-zA-Z_][a-zA-Z0-9_]*)\s*;/g;
+	const propertyPattern = /(public|protected|private)(?:\s+readonly)?\s+([A-Za-z_\\][A-Za-z0-9_\\]*)\s+\$([a-zA-Z_][a-zA-Z0-9_]*)\s*;/g;
 	
 	let match;
 	while ((match = propertyPattern.exec(cleanText)) !== null) {
@@ -95,70 +152,9 @@ function findConstructorInsertPosition(editor: vscode.TextEditor, selection: vsc
 	return new vscode.Position(insertLine, 0);
 }
 
-export function generateConstructorWithDI(): void {
-	const editor = vscode.window.activeTextEditor;
-	
-	if (!editor) {
-		vscode.window.showErrorMessage('No active editor');
-		return;
-	}
-	
-	// Check if it's a PHP file
-	if (editor.document.languageId !== 'php') {
-		vscode.window.showErrorMessage('This command only works with PHP files');
-		return;
-	}
-	
-	const selection = editor.selection;
-	
-	if (selection.isEmpty) {
-		vscode.window.showErrorMessage('Please select the class properties to generate constructor for');
-		return;
-	}
-	
-	const selectedText = editor.document.getText(selection);
-	const properties = parseProperties(selectedText);
-	
-	if (properties.length === 0) {
-		vscode.window.showErrorMessage('No valid PHP properties found in selection. Expected format: "private ClassName $propertyName;"');
-		return;
-	}
-	
-	const constructor = generateConstructor(properties);
-	
-	// Find the position to insert the constructor
-	const documentText = editor.document.getText();
-	const classMatch = documentText.match(/class\s+\w+[^{]*{/);
-	
-	if (!classMatch) {
-		vscode.window.showErrorMessage('Could not find class definition');
-		return;
-	}
-	
-	// Check if constructor already exists and warn user
-	const existingConstructor = documentText.match(/public\s+function\s+__construct/);
-	if (existingConstructor) {
-		const action = vscode.window.showWarningMessage(
-			'Constructor already exists. Do you want to add DI initialization after existing constructor?',
-			'Yes', 'Cancel'
-		);
-		
-		action.then(choice => {
-			if (choice === 'Yes') {
-				const insertPosition = findConstructorInsertPosition(editor, selection);
-				insertConstructor(editor, insertPosition, constructor, properties.length);
-			}
-		});
-		return;
-	}
-	
-	const insertPosition = findConstructorInsertPosition(editor, selection);
-	insertConstructor(editor, insertPosition, constructor, properties.length);
-}
-
 function insertConstructor(editor: vscode.TextEditor, position: vscode.Position, constructor: string, propertyCount: number): void {
 	editor.edit(editBuilder => {
-		editBuilder.insert(position, '\n' + constructor + '\n');
+		editBuilder.insert(position, constructor + '\n');
 	}).then(() => {
 		vscode.window.showInformationMessage(`Generated constructor with ${propertyCount} properties initialized via DI`);
 	});
