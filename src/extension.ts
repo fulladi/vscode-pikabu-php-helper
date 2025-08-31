@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
-import { generateConstructorWithDI } from './di';
+import { generateConstructorWithDINew } from './di';
 
 export function activate(context: vscode.ExtensionContext) {
 	const disposable = vscode.commands.registerCommand('vscode-pikabu-php-helper.generateConstructor', () => {
-		generateConstructorWithDI();
+		generateConstructorWithDINew();
 	});
 
 	context.subscriptions.push(disposable);

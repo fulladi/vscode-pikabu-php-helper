@@ -12,6 +12,7 @@ export type FoundConstructor = {
 export type FoundProperty = {
 	name: string;
 	propertyNode: any;
+	loc?: any; // location information from AST
 };
 
 export function makeEmptyConstructorAst(): FoundConstructor {
@@ -44,6 +45,7 @@ export function findClassProperties(cls: FoundClass): FoundProperty[] {
 				props.push({
 					name: getName(p.name) ?? "",
 					propertyNode: p,
+					loc: p.loc || item.loc, // сохраняем позиционную информацию
 				});
 			}
 		}

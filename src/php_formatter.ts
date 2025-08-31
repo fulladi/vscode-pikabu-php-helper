@@ -27,11 +27,11 @@ export function constructorToString(ctor: FoundConstructor): string {
 	}).join(", ");
 
 	const body = node.body?.children
-		? node.body.children.map((s: any) => stmtToString(s)).join("\n    ")
+		? node.body.children.map((s: any) => stmtToString(s)).join("\n\t\t")
 		: "";
 	const modsStr = mods.join(" ");
 
-	return `${modsStr ? modsStr + " " : ""}function ${name}(${params}) {\n    ${body}\n}`;
+	return `${modsStr ? modsStr + " " : ""}function ${name}(${params}) {\n\t\t${body}\n\t}`;
 }
 
 function typeToString(t: any): string {
@@ -270,6 +270,6 @@ function blockToString(b: any): string {
 	if (!Array.isArray(children)) {
 		return "{ }";
 	}
-	const inside = children.map((x: any) => "    " + stmtToString(x)).join("\n");
+	const inside = children.map((x: any) => "\n" + stmtToString(x)).join("\n");
 	return `{\n${inside}\n}`;
 }
