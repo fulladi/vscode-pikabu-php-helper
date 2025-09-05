@@ -309,7 +309,7 @@ function insertNewConstructor(editor: vscode.TextEditor, targetClass: PHP.FoundC
 	}
 	
 	editor.edit(editBuilder => {
-		// Добавляем пустую строку перед конструктором, затем сам конструктор
+		// Добавляем пустую строку перед конструктором, затем сам конструктор с отступом
 		editBuilder.insert(insertPosition, '\n\t' + constructorString + '\n');
 	}).then(() => {
 		vscode.window.showInformationMessage(`Generated constructor with ${propertyCount} properties initialized via DI`);
@@ -330,7 +330,7 @@ function replaceExistingConstructor(editor: vscode.TextEditor, targetClass: PHP.
 		const range = new vscode.Range(startPos, endPos);
 		
 		editor.edit(editBuilder => {
-			editBuilder.replace(range, '\t' + constructorString);
+			editBuilder.replace(range, constructorString);
 		}).then(() => {
 			vscode.window.showInformationMessage(`Updated constructor with ${propertyCount} properties initialized via DI`);
 		});

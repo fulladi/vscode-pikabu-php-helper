@@ -17,7 +17,7 @@
     "commands": [
       {
         "command": "vscode-pikabu-php-helper.generateConstructor",
-        "title": "Pikabu: Generate Constructor with DI"
+        "title": "Pikabu: fill constructor with DI"
       }
     ]
   },
