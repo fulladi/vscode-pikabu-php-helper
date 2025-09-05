@@ -18,6 +18,10 @@
       {
         "command": "vscode-pikabu-php-helper.generateConstructor",
         "title": "Pikabu: fill constructor with DI"
+      },
+      {
+        "command": "vscode-pikabu-php-helper.createMigration",
+        "title": "Pikabu: create migration"
       }
     ]
   },
