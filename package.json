@@ -22,6 +22,14 @@
       {
         "command": "vscode-pikabu-php-helper.createMigration",
         "title": "Pikabu: create migration"
+      },
+      {
+        "command": "vscode-pikabu-php-helper.applyMigrations",
+        "title": "Pikabu: apply migrations"
+      },
+      {
+        "command": "vscode-pikabu-php-helper.rollbackMigration",
+        "title": "Pikabu: rollback last migration"
       }
     ]
   },

@@ -126,6 +126,166 @@ export async function createMigration(): Promise<void> {
     }
 }
 
+export async function applyMigrations(): Promise<void> {
+    try {
+        // Получаем корневую папку проекта
+        const workspaceFolders = vscode.workspace.workspaceFolders;
+        if (!workspaceFolders || workspaceFolders.length === 0) {
+            vscode.window.showErrorMessage('Не найдена корневая папка проекта');
+            return;
+        }
+
+        const workspaceRoot = workspaceFolders[0].uri.fsPath;
+        
+        // Проверяем существование файла ./run
+        const runFilePath = path.join(workspaceRoot, 'run');
+        try {
+            await vscode.workspace.fs.stat(vscode.Uri.file(runFilePath));
+        } catch (error) {
+            vscode.window.showErrorMessage('Файл ./run не найден в корне проекта');
+            return;
+        }
+
+        // Показываем индикатор прогресса
+        await vscode.window.withProgress({
+            location: vscode.ProgressLocation.Notification,
+            title: 'Выполнение миграций',
+            cancellable: false
+        }, async (progress) => {
+            try {
+                progress.report({ increment: 0, message: "Применение миграций..." });
+                
+                // Выполняем команду программно
+                const command = './run migration-apply';
+                const { stdout, stderr } = await execAsync(command, { 
+                    cwd: workspaceRoot,
+                    timeout: 60000 // 60 секунд timeout для миграций
+                });
+
+                progress.report({ increment: 100, message: "Готово!" });
+
+                // Выводим результат команды в консоль для отладки
+                if (stdout) {
+                    console.log('Migration apply output:', stdout);
+                }
+                if (stderr) {
+                    console.error('Migration apply stderr:', stderr);
+                }
+                
+                vscode.window.showInformationMessage('Миграции успешно применены!');
+
+            } catch (error) {
+                console.error('Ошибка выполнения миграций:', error);
+                
+                // Определяем тип ошибки для более понятного сообщения
+                let errorMessage = `Ошибка при выполнении миграций: ${error}`;
+                
+                if (error instanceof Error) {
+                    if (error.message.includes('timeout')) {
+                        errorMessage = 'Превышено время ожидания выполнения миграций (60 сек)';
+                    } else if (error.message.includes('ENOENT')) {
+                        errorMessage = 'Файл ./run не найден или не является исполняемым';
+                    } else if (error.message.includes('permission denied')) {
+                        errorMessage = 'Недостаточно прав для выполнения команды ./run';
+                    }
+                }
+                
+                vscode.window.showErrorMessage(errorMessage);
+            }
+        });
+
+    } catch (error) {
+        console.error('Ошибка при выполнении миграций:', error);
+        vscode.window.showErrorMessage(`Ошибка при выполнении миграций: ${error}`);
+    }
+}
+
+export async function rollbackMigration(): Promise<void> {
+    try {
+        // Получаем корневую папку проекта
+        const workspaceFolders = vscode.workspace.workspaceFolders;
+        if (!workspaceFolders || workspaceFolders.length === 0) {
+            vscode.window.showErrorMessage('Не найдена корневая папка проекта');
+            return;
+        }
+
+        const workspaceRoot = workspaceFolders[0].uri.fsPath;
+        
+        // Проверяем существование файла ./run
+        const runFilePath = path.join(workspaceRoot, 'run');
+        try {
+            await vscode.workspace.fs.stat(vscode.Uri.file(runFilePath));
+        } catch (error) {
+            vscode.window.showErrorMessage('Файл ./run не найден в корне проекта');
+            return;
+        }
+
+        // Показываем подтверждение перед откатом
+        const confirmation = await vscode.window.showWarningMessage(
+            'Вы уверены, что хотите откатить последнюю миграцию?',
+            { modal: true },
+            'Откатить',
+            'Отмена'
+        );
+
+        if (confirmation !== 'Откатить') {
+            return;
+        }
+
+        // Показываем индикатор прогресса
+        await vscode.window.withProgress({
+            location: vscode.ProgressLocation.Notification,
+            title: 'Откат миграции',
+            cancellable: false
+        }, async (progress) => {
+            try {
+                progress.report({ increment: 0, message: "Откат последней миграции..." });
+                
+                // Выполняем команду программно
+                const command = './run migration-rollback';
+                const { stdout, stderr } = await execAsync(command, { 
+                    cwd: workspaceRoot,
+                    timeout: 60000 // 60 секунд timeout для отката
+                });
+
+                progress.report({ increment: 100, message: "Готово!" });
+
+                // Выводим результат команды в консоль для отладки
+                if (stdout) {
+                    console.log('Migration rollback output:', stdout);
+                }
+                if (stderr) {
+                    console.error('Migration rollback stderr:', stderr);
+                }
+                
+                vscode.window.showInformationMessage('Последняя миграция успешно откачена!');
+
+            } catch (error) {
+                console.error('Ошибка отката миграции:', error);
+                
+                // Определяем тип ошибки для более понятного сообщения
+                let errorMessage = `Ошибка при откате миграции: ${error}`;
+                
+                if (error instanceof Error) {
+                    if (error.message.includes('timeout')) {
+                        errorMessage = 'Превышено время ожидания отката миграции (60 сек)';
+                    } else if (error.message.includes('ENOENT')) {
+                        errorMessage = 'Файл ./run не найден или не является исполняемым';
+                    } else if (error.message.includes('permission denied')) {
+                        errorMessage = 'Недостаточно прав для выполнения команды ./run';
+                    }
+                }
+                
+                vscode.window.showErrorMessage(errorMessage);
+            }
+        });
+
+    } catch (error) {
+        console.error('Ошибка при откате миграции:', error);
+        vscode.window.showErrorMessage(`Ошибка при откате миграции: ${error}`);
+    }
+}
+
 /**
  * Поиск директорий с миграциями в ./migrations и всех её поддиректориях
  */
